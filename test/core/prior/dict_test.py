@@ -355,6 +355,23 @@ class TestPriorDict(unittest.TestCase):
                 self.assertEqual(N, len(samples2[key]))
             mock_warning.assert_not_called()
 
+    def test_constraints_do_not_modify_samples(self):
+        def conversion_function(parameters):
+            parameters["delta_mass"] = parameters["mass_1"] - parameters["mass_2"]
+            return parameters
+
+        priors = bilby.core.prior.PriorDict(conversion_function=conversion_function)
+        priors["mass_1"] = bilby.core.prior.Uniform(minimum=1, maximum=2)
+        priors["mass_2"] = bilby.core.prior.Uniform(minimum=1, maximum=2)
+        priors["delta_mass"] = bilby.core.prior.Constraint(minimum=0, maximum=1)
+
+        for size in [None, 1, 2]:
+            with self.subTest(size=size):
+                sample = priors.sample(size, random_state=self.rng)
+                self.assertEqual({"mass_1", "mass_2"}, set(sample))
+                priors.ln_prob(sample, axis=0)
+                self.assertEqual({"mass_1", "mass_2"}, set(sample))
+
     def test_sample_with_random_seed(self):
         """
         This test uses the default RNG, so don't specify random_state.

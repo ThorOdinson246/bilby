@@ -72,7 +72,7 @@ class PriorDict(dict):
 
     @xp_wrap
     def evaluate_constraints(self, sample, *, xp=None):
-        out_sample = self.conversion_function(sample)
+        out_sample = self.conversion_function(sample.copy())
         try:
             prob = xp.ones_like(next(iter(out_sample.values())), dtype=bool)
         except TypeError:
